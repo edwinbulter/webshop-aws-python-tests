@@ -1,0 +1,9 @@
+import { {{App}}DomHandlerFactory } from "@fixtures/{{app}}-dom-handler-factory";
+import { Page } from "@playwright/test";
+
+export class {{App}}UiInvokerFactory {
+	constructor(
+		private readonly _page: Page,
+		private readonly _domHandlerFactory: {{App}}DomHandlerFactory
+	) {}
+}

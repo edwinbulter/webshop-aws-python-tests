@@ -1,0 +1,49 @@
+// {{#api}}
+import fs from "node:fs";
+
+import { Role, TestUserProvider } from "@auth/test-user-provider";
+import { urls } from "@configuration/env-vars";
+import { {{App}}ApiAsserterFactory } from "@fixtures/{{app}}-api-asserter-factory";
+import { {{App}}ApiInvokerFactory } from "@fixtures/{{app}}-api-invoker-factory";
+import { {{App}}ServiceFactory } from "@fixtures/{{app}}-service-factory";
+import { test as base } from "@playwright/test";
+
+type {{App}}ApiFixtures = {
+	{{appCamel}}Api: {
+		invoke: {};
+		assert: {};
+	};
+};
+
+export function apiTest(user: Role = Role.User) {
+	const testUser = TestUserProvider.getTestUser(user);
+	return setupApiTestFixture(testUser.authFileApi);
+}
+
+function setupApiTestFixture(tokenFile?: string) {
+	return base.extend<{{App}}ApiFixtures>({
+		{{appCamel}}Api: async ({ playwright }, use) => {
+			const request = await playwright.request.newContext({
+				baseURL: urls.API_BASE_URL,
+				extraHTTPHeaders: getAuthorizationHeader(tokenFile),
+			});
+			const serviceFactory = new {{App}}ServiceFactory(request);
+			const invokerFactory = new {{App}}ApiInvokerFactory(serviceFactory);
+			const asserterFactory = new {{App}}ApiAsserterFactory();
+
+			await use({
+				invoke: {},
+				assert: {},
+			});
+
+			await request.dispose();
+		},
+	});
+}
+
+function getAuthorizationHeader(tokenFile?: string): Record<string, string> {
+	if (!tokenFile || !fs.existsSync(tokenFile)) return {};
+	const { token } = JSON.parse(fs.readFileSync(tokenFile, "utf-8")) as { token: string };
+	return { Authorization: `Bearer ${token}` };
+}
+// {{/api}}

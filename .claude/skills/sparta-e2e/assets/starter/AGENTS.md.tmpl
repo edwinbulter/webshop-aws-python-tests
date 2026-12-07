@@ -1,0 +1,206 @@
+# SPARTA Architecture — Agent Guide
+
+> **Audience:** AI coding agents working in this repository.
+> **Purpose:** Understand the SPARTA test architecture so you generate code that fits the
+> layering rules — which are **enforced by unit tests** in `tests/framework-unit-tests/`.
+> A change that violates a layer rule will fail CI even if the end-to-end tests pass.
+
+**SPARTA** = **S**imply **P**owerful **A**utomated **R**egression **T**est **A**rchitecture.
+It is a Playwright test framework built on a **Page Object Model** split into single-responsibility
+roles, wired together with **Factory** + **Facade** + **Command** patterns so that test files read
+as plain business language.
+
+This project tests **{{App}}** in two ways:
+
+- **UI tests** (`tests/end2end/`) drive the browser through `{{appCamel}}Ui`.
+- **API tests** (`tests/api/`) call the REST API without a browser through `{{appCamel}}Api`.
+  (Optional: a UI-only project has no `sparta/api/`, `tests/api/` or API fixture.)
+
+---
+
+## 1. The roles
+
+### UI layer — `sparta/ui/{{app}}/`
+
+| Role           | Folder / suffix                 | Responsibility                                                                    | May import                     |
+| -------------- | ------------------------------- | --------------------------------------------------------------------------------- | ------------------------------ |
+| **DomHandler** | `dom-handlers/*-dom-handler.ts` | Holds Playwright `Locator` definitions. The single source of truth for selectors. | **Nothing** from SPARTA layers |
+| **Invoker**    | `invokers/*-invoker.ts`         | Performs **actions** (click, fill, navigate).                                     | DomHandlers only               |
+| **Asserter**   | `asserters/*-asserter.ts`       | Performs **verifications** (`expect(...)`).                                       | DomHandlers only               |
+| **Enum**       | `enums/*.ts`                    | Pure type-safe data (project names, error messages). No logic.                    | (data only)                    |
+
+### API layer — `sparta/api/{{app}}/`
+
+| Role          | Folder / suffix           | Responsibility                                                             | May import         |
+| ------------- | ------------------------- | -------------------------------------------------------------------------- | ------------------ |
+| **Service**   | `services/*-service.ts`   | Raw HTTP calls on one resource and its path. The only place for endpoints. | Models only        |
+| **Invoker**   | `invokers/*-invoker.ts`   | **Actions** in business language; calls services.                          | Services, Models   |
+| **Asserter**  | `asserters/*-asserter.ts` | **Verifications** on an `APIResponse`: status code and body.               | Models only        |
+| **Model**     | `models/*.ts`             | TypeScript types for request and response. No logic.                       | Nothing            |
+| **Test data** | `test-data/*.ts`          | Ready-made request objects (enums cannot hold objects).                    | Models (and enums) |
+| **Enum**      | `enums/*.ts`              | Fixed values, such as project codes and error messages.                    | (data only)        |
+
+### The dependency rules (hard constraints)
+
+```
+UI:   Invoker ─┐                      API:  Invoker ──► Service ──► Model
+               ├──► DomHandler ──► ∅        Asserter ─────────────► Model
+      Asserter ┘                            Test data ────────────► Model
+```
+
+- Selectors live **only** in DomHandlers; endpoint paths and HTTP calls live **only** in Services.
+- Invokers and asserters never import each other.
+- The UI layer and the API layer never import each other.
+- Enums are data only and may be used anywhere.
+
+---
+
+## 2. Directory layout
+
+```
+{{app}}-e2e-tests/
+├── .auth/test-user-provider.ts        # Roles and test users (ui/ and api/ state files are generated)
+├── configuration/env-vars.ts          # Reads and validates .env
+├── sparta/
+│   ├── fixtures/
+│   │   ├── {{app}}-ui-fixture.ts          # uiTest(role)  → {{appCamel}}Ui
+│   │   ├── {{app}}-dom-handler-factory.ts
+│   │   ├── {{app}}-ui-invoker-factory.ts
+│   │   ├── {{app}}-ui-asserter-factory.ts
+│   │   ├── {{app}}-api-fixture.ts         # apiTest(role) → {{appCamel}}Api
+│   │   ├── {{app}}-service-factory.ts
+│   │   ├── {{app}}-api-invoker-factory.ts
+│   │   └── {{app}}-api-asserter-factory.ts
+│   ├── ui/{{app}}/   dom-handlers/ invokers/ asserters/ enums/
+│   └── api/{{app}}/  services/ invokers/ asserters/ models/ test-data/ enums/
+├── tests/
+│   ├── end2end/                       # UI tests  (*.spec.ts)
+│   ├── api/                           # API tests (*.spec.ts)
+│   ├── setup/                         # auth-ui-setup.ts, auth-api-setup.ts
+│   └── framework-unit-tests/          # The guard rails
+├── tsconfig.json
+└── playwright.config.ts
+```
+
+### Path aliases (from `tsconfig.json`)
+
+Always use these; never write deep relative imports (`../../`).
+
+| Alias                | Resolves to                      |
+| -------------------- | -------------------------------- |
+| `@fixtures/*`        | `./sparta/fixtures/*`            |
+| `@{{app}}-ui/*`  | `./sparta/ui/{{app}}/*`      |
+| `@{{app}}-api/*` | `./sparta/api/{{app}}/*`     |
+| `@configuration/*`   | `./configuration/*`              |
+| `@auth/*`            | `./.auth/*`                      |
+| `@framework/*`       | `./tests/framework-unit-tests/*` |
+
+---
+
+## 3. How it wires together
+
+1. A test imports `uiTest` from `@fixtures/{{app}}-ui-fixture` or `apiTest` from
+   `@fixtures/{{app}}-api-fixture`.
+2. The fixture exposes one facade object with `invoke.<page|resource>` and `assert.<page|resource>`.
+3. Factories lazily construct and cache each object (`this._x ??= new X(...)`) and inject the shared
+   DomHandler or Service, so an invoker and asserter of one page share the same DomHandler.
+4. `uiTest(role)` / `apiTest(role)` select a test user via `TestUserProvider` and load the stored
+   browser session or API token, so tests start already authenticated. `Role.Anonymous` yields an
+   unauthenticated test; the default is `Role.User`.
+
+### What a test looks like
+
+Tests use **Arrange / Act / Assert**, are named `should ...`, and read as business language —
+no Playwright API, no selectors, no endpoints:
+
+```typescript
+import { uiTest } from "@fixtures/{{app}}-ui-fixture";
+import { Products } from "@{{app}}-ui/enums/products";
+
+uiTest().describe("Cart", () => {
+	uiTest()("should remove all products when the cart is emptied", async ({ {{appCamel}}Ui }) => {
+		// Arrange
+		await {{appCamel}}Ui.invoke.productList.openHomePage();
+		await {{appCamel}}Ui.invoke.productList.addProductToCart(Products.DeskLamp);
+		await {{appCamel}}Ui.assert.productList.expectAddedToCart(Products.DeskLamp);
+		await {{appCamel}}Ui.invoke.header.openCart();
+		// Act
+		await {{appCamel}}Ui.invoke.cart.emptyCart();
+		// Assert
+		await {{appCamel}}Ui.assert.cart.expectCartToBeEmpty();
+	});
+});
+```
+
+---
+
+## 4. Rules enforced by the guard rails (`tests/framework-unit-tests/`)
+
+Treat these as a lint spec — generated code must satisfy all of them.
+
+| Guard rail                 | Checks                                                                                                                                       |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ui-architecture.spec.ts`  | Imports between DomHandlers, Invokers and Asserters; no imports between different UI apps                                                    |
+| `api-architecture.spec.ts` | Imports between Services, Invokers, Asserters, Models and Test data; UI and API kept apart                                                   |
+| `layer-content.spec.ts`    | No selectors in UI invokers/asserters, no `expect` in invokers, no actions in UI asserters, no `APIRequestContext` in API invokers/asserters |
+| `sparta-files.spec.ts`     | Kebab-case filenames, only `.ts`/`.json` in `sparta/`, role suffixes (`-dom-handler.ts`, `-invoker.ts`, `-asserter.ts`, `-service.ts`)       |
+| `test-files.spec.ts`       | Specs never import `@playwright/test`, no `*.test.ts`, kebab-case names                                                                      |
+
+Only fixtures, factories, DomHandlers, Services, setup files and the framework-unit-tests may import
+`@playwright/test`. Test cases never do.
+
+---
+
+## 5. Recipes
+
+### New UI page (e.g. `week-overview`)
+
+1. DomHandler `sparta/ui/{{app}}/dom-handlers/week-overview-dom-handler.ts` — `Locator`s from a `Page`.
+2. Invoker and/or Asserter — constructor takes the DomHandler (an invoker also takes `Page` only if it navigates).
+3. Enum in `enums/` if constants are needed.
+4. Register: lazy getter in `{{app}}-dom-handler-factory.ts`, then in the UI invoker and/or asserter factory.
+5. Expose in `{{app}}-ui-fixture.ts`: add to the fixture type and to `invoke` / `assert` in `use({...})`.
+
+### New API resource (e.g. `time-entries`)
+
+1. Models in `sparta/api/{{app}}/models/` for request and response.
+2. Service `services/time-entry-service.ts` — the path and the raw HTTP calls on an `APIRequestContext`.
+3. Invoker (business actions via the service) and/or Asserter (takes an `APIResponse` as parameter, imports only models).
+4. Test data in `test-data/` if a test needs ready-made request objects.
+5. Register in `{{app}}-service-factory.ts`, the API invoker/asserter factories and `{{app}}-api-fixture.ts`.
+
+---
+
+## 6. Do / don't
+
+**Do**
+
+- Work outside-in: run the spec, implement only the first missing step, run again.
+- Put every selector in a DomHandler and every endpoint in a Service.
+- Keep actions in invokers, verifications in asserters.
+- Use the `@`-aliases; name files kebab-case with the correct role suffix.
+- Take selectors, endpoints and texts from the real application or the OpenAPI spec — never invent them.
+
+**Don't**
+
+- Import `@playwright/test` in a `*.spec.ts` test case.
+- Call `page.locator(...)` outside a DomHandler, or make HTTP calls outside a Service.
+- Let the UI and API layers import each other.
+- Change a guard rail in `tests/framework-unit-tests/` to make it pass.
+
+---
+
+## 7. Running
+
+```bash
+npm run compile        # tsc --noEmit type check
+npm run lint           # oxlint (type-aware)
+npm run format:check   # oxfmt
+npm run test:framework # guard rails (project: sparta-framework-tests)
+npm run test:ui        # UI tests  (with setup-ui)
+npm run test:api       # API tests (with setup-api)
+npm test               # UI and API tests
+```
+
+Whenever you generate or edit SPARTA code, `npm run compile`, `npm run lint` and
+`npm run test:framework` must be green before the work is done.

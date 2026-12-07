@@ -1,0 +1,38 @@
+import { Role, TestUserProvider } from "@auth/test-user-provider";
+import { urls } from "@configuration/env-vars";
+import { {{App}}DomHandlerFactory } from "@fixtures/{{app}}-dom-handler-factory";
+import { {{App}}UiAsserterFactory } from "@fixtures/{{app}}-ui-asserter-factory";
+import { {{App}}UiInvokerFactory } from "@fixtures/{{app}}-ui-invoker-factory";
+import { test as base } from "@playwright/test";
+
+type {{App}}UiFixtures = {
+	{{appCamel}}Ui: {
+		invoke: {};
+		assert: {};
+	};
+};
+
+export function uiTest(user: Role = Role.User) {
+	const testUser = TestUserProvider.getTestUser(user);
+	return setupUiTestFixture(testUser.authFileUi);
+}
+
+function setupUiTestFixture(stateFile?: string) {
+	return base.extend<{{App}}UiFixtures>({
+		contextOptions: async ({ contextOptions }, use) => {
+			contextOptions.storageState = stateFile;
+			contextOptions.baseURL = urls.BASE_URL;
+			await use(contextOptions);
+		},
+		{{appCamel}}Ui: async ({ page }, use) => {
+			const domHandlerFactory = new {{App}}DomHandlerFactory(page);
+			const invokerFactory = new {{App}}UiInvokerFactory(page, domHandlerFactory);
+			const asserterFactory = new {{App}}UiAsserterFactory(domHandlerFactory);
+
+			await use({
+				invoke: {},
+				assert: {},
+			});
+		},
+	});
+}
