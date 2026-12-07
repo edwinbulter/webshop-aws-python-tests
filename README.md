@@ -90,6 +90,20 @@ npm run test:ui             # UI-tests tegen de live demo (met de login-setup)
 
 De basis-URL en de inloggegevens van de testgebruikers komen uit `.env`. Dat bestand staat niet in git. De demo-accounts staan beschreven in de README van de [webshop-repository](https://github.com/edwinbulter/webshop-aws-python).
 
+## 🤖 Claude-skill `sparta-e2e`
+
+In [`.claude/skills/sparta-e2e/`](.claude/skills/sparta-e2e/SKILL.md) staat een herbruikbare skill voor Claude Code. Hij bundelt de kennis uit deze repository: de handleidingen, de werkende Nordic Wonen-code en de valkuilen die we onderweg tegenkwamen. Claude gebruikt hem vanzelf bij vragen over SPARTA-tests, of je roept hem aan met `/sparta-e2e`.
+
+Wat de skill doet:
+
+- **Een nieuw SPARTA-project opzetten**, voor UI en API of alleen UI. Het script `scripts/init-sparta.mjs <map> <app-naam> [--ui-only]` zet de config, de guard rails, de fixtures en de npm-scripts neer, en overschrijft nooit bestaande bestanden.
+- **UI- en API-tests outside-in bouwen**, met kant-en-klare voorbeelden per laag.
+- **Een opname van de Playwright-recorder omzetten** naar SPARTA.
+- **Verifiëren en reviewen**: guard rails, grep-controles voor wat de guard rails niet vangen, en een review-checklist.
+- **Selectors van de echte pagina ophalen** met `scripts/verken-pagina.mjs <url>`, zodat er niets verzonnen wordt.
+
+Wil je de skill in een ander project gebruiken? Kopieer dan de hele map `.claude/skills/sparta-e2e/` naar dat project.
+
 ## 📚 Documentatie
 
 - [`docs/nieuw-sparta-project-opzetten.md`](docs/nieuw-sparta-project-opzetten.md): een nieuw SPARTA-testproject opzetten (leidend voor dit project; hoofdstuk 6 over API-tests valt buiten de scope)
