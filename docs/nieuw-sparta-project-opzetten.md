@@ -1,21 +1,17 @@
 # 🏗 Een nieuw SPARTA-testproject opzetten
 
-Deze handleiding beschrijft hoe je voor een **andere webapplicatie** een e2e-testproject opzet volgens de **SPARTA**-architectuur, in een nieuwe, lege projectmap. Je neemt de guard rails (architectuurtests, lint, typecheck) over uit deze repository, zodat het project vanaf de eerste dag dezelfde regels bewaakt. AI is daarvoor niet nodig: alles in de hoofdstukken 1 t/m 6 doe je met de hand. Hoofdstuk 7 beschrijft hoe Claude later kan meehelpen.
+Deze handleiding beschrijft hoe je voor een **andere webapplicatie** een e2e-testproject opzet volgens de **SPARTA**-architectuur, in een nieuwe, lege projectmap. Je neemt de guard rails (architectuurtests, lint, typecheck) en de basisconfiguratie over uit de map [`sparta-starter`](sparta-starter/), zodat het project vanaf de eerste dag dezelfde regels bewaakt. AI is daarvoor niet nodig: alles in de hoofdstukken 1 t/m 6 doe je met de hand. Hoofdstuk 7 beschrijft hoe Claude later kan meehelpen.
 
 Als voorbeeld gebruiken we een **fictieve applicatie: "Urenportaal"**, een portaal waarin medewerkers hun gewerkte uren registreren. We bouwen twee soorten tests:
 
 - een **UI-test**: uren invoeren via het scherm en ze terugzien in het weekoverzicht;
 - een **API-test zonder UI**: uren registreren via de REST-API en ze terugvinden via een GET.
 
-> **Let op:** Urenportaal bestaat niet. URL's, selectors (`[data-test="..."]`), endpoints en foutmeldingen in de voorbeelden zijn verzonnen om de werkwijze te laten zien. In je eigen project haal je ze altijd uit de echte applicatie. De code zelf is wel getest: met de bestanden uit dit document slagen `npm run compile`, `npm run lint` en `npm run test:framework`.
+> **Let op:** Urenportaal bestaat niet. URL's, selectors (`[data-test="..."]`), endpoints en foutmeldingen in de voorbeelden zijn verzonnen om de werkwijze te laten zien. In je eigen project haal je ze altijd uit de echte applicatie. De code zelf is wel getest: met de bestanden uit dit document en uit `sparta-starter` slagen `npm run compile`, `npm run lint` en `npm run test:framework`.
 
 **Voor wie:** testautomatiseerders met basiskennis van TypeScript en Playwright.
 
-**Meer achtergrond in deze repository:**
-
-- [`tests-bouwen-met-sparta.md`](tests-bouwen-met-sparta.md): uitgebreide outside-in uitwerking op saucedemo
-- [`FRAMEWORK.md`](../FRAMEWORK.md) en [`AGENTS.md`](../AGENTS.md): de architectuur
-- [`SETUP.md`](SETUP.md): Node.js en VS Code installeren
+**Nodig:** Node.js (LTS) en VS Code.
 
 ---
 
@@ -23,7 +19,7 @@ Als voorbeeld gebruiken we een **fictieve applicatie: "Urenportaal"**, een porta
 
 1. [De opbouw van tests en framework](#1-de-opbouw-van-tests-en-framework)
 2. [Het project opzetten in een lege map](#2-het-project-opzetten-in-een-lege-map)
-3. [De guard rails overnemen en verbeteren](#3-de-guard-rails-overnemen-en-verbeteren)
+3. [De guard rails](#3-de-guard-rails)
 4. [Het fundament: configuratie, fixtures en login](#4-het-fundament-configuratie-fixtures-en-login)
 5. [Stap voor stap: een UI-test](#5-stap-voor-stap-een-ui-test)
 6. [Stap voor stap: een API-test zonder UI](#6-stap-voor-stap-een-api-test-zonder-ui)
@@ -69,8 +65,6 @@ Voor API-tests zonder browser gebruik je dezelfde principes. De **Service** is d
 | **Test data** | `test-data/` | Kant-en-klare request-objecten (enums kunnen geen objecten bevatten)     | Models (en enums)  |
 | **Enum**      | `enums/`     | Vaste waarden, zoals projectcodes en foutmeldingen                       | niets, alleen data |
 
-> In deze trainingsrepository bestaat nog geen API-laag; alleen de guard rails verwijzen er al naar (de map `api/` en het suffix `-service.ts` in `sparta-files.spec.ts`, en `authFileApi` in `test-user-provider.ts`). De API-laag in dit document is een uitwerking van die aanzet.
-
 ### 1.4 Hoe het in elkaar grijpt
 
 ```
@@ -101,15 +95,15 @@ De ontwerppatronen:
 
 De regels zijn zo eenvoudig dat tests ze kunnen bewaken. Die tests staan in `tests/framework-unit-tests/` en draaien met `npm run test:framework`. Ze werken als vangrail voor jezelf, je collega's en later voor AI-tools.
 
-| Guard rail                         | Bewaakt                                                                                      |
-| ---------------------------------- | -------------------------------------------------------------------------------------------- |
-| `ui-architecture.spec.ts`          | Imports tussen DomHandlers, Invokers en Asserters; geen imports tussen verschillende UI-apps |
-| `api-architecture.spec.ts` (nieuw) | Imports tussen Services, Invokers, Asserters, Models en Test data; UI en API gescheiden      |
-| `layer-content.spec.ts` (nieuw)    | Wat er _in_ een laag staat: geen selectors in invokers, geen `expect` in invokers, enz.      |
-| `sparta-files.spec.ts`             | Kebab-case bestandsnamen, alleen `.ts`/`.json` in `sparta/`, de juiste suffixen              |
-| `test-files.spec.ts`               | Specs importeren nooit `@playwright/test`, geen `*.test.ts`, kebab-case namen                |
+| Guard rail                 | Bewaakt                                                                                      |
+| -------------------------- | -------------------------------------------------------------------------------------------- |
+| `ui-architecture.spec.ts`  | Imports tussen DomHandlers, Invokers en Asserters; geen imports tussen verschillende UI-apps |
+| `api-architecture.spec.ts` | Imports tussen Services, Invokers, Asserters, Models en Test data; UI en API gescheiden      |
+| `layer-content.spec.ts`    | Wat er _in_ een laag staat: geen selectors in invokers, geen `expect` in invokers, enz.      |
+| `sparta-files.spec.ts`     | Kebab-case bestandsnamen, alleen `.ts`/`.json` in `sparta/`, de juiste suffixen              |
+| `test-files.spec.ts`       | Specs importeren nooit `@playwright/test`, geen `*.test.ts`, kebab-case namen                |
 
-Bestanden met _(nieuw)_ bestaan nog niet in de trainingsrepo; je maakt ze aan in hoofdstuk 3 ([3.4](#34-nieuw-api-architecturespects) en [3.5](#35-nieuw-layer-contentspects)).
+Alle vijf staan kant-en-klaar in [`sparta-starter/tests/framework-unit-tests/`](sparta-starter/tests/framework-unit-tests/). [Hoofdstuk 3](#3-de-guard-rails) legt uit wat ze controleren.
 
 Daarnaast vangen `npm run compile` (TypeScript), `npm run lint` (oxlint) en `npm run format:check` (oxfmt) typefouten en stijlafwijkingen.
 
@@ -136,7 +130,7 @@ npx playwright install chromium
 | `oxlint`, `oxlint-tsgolint` | Linter (type-aware)                                                  |
 | `oxfmt`                     | Formatter                                                            |
 
-Optioneel: `knip` (ongebruikte code en exports opsporen) en `npm-check-updates`, zoals in deze repo.
+Optioneel: `knip` (ongebruikte code en exports opsporen) en `npm-check-updates` (packages bijwerken).
 
 ### 2.2 De mapstructuur
 
@@ -191,35 +185,45 @@ urenportaal-e2e-tests/
 
 Heeft de applicatie meerdere front-ends of API's, dan krijgt elk een eigen map onder `sparta/ui/<app>/` of `sparta/api/<app>/`, met een eigen alias, fixture en factories.
 
-### 2.3 Welke bestanden neem je over uit deze repository?
+### 2.3 De bestanden uit `sparta-starter` overnemen
 
-| Bestand                                                                                                        | Actie                     | Toelichting                                                                                 |
-| -------------------------------------------------------------------------------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------- |
-| `.oxlintrc.json`, `.oxfmtrc.json`                                                                              | **Letterlijk kopiëren**   | Lint- en formatregels                                                                       |
-| `.vscode/settings.json`, `.vscode/extensions.json`                                                             | **Letterlijk kopiëren**   | Format-on-save, alias-imports, aanbevolen extensies                                         |
-| `.gitignore`                                                                                                   | **Letterlijk kopiëren**   | Negeert o.a. `.env`, `.auth/**/*.json`, rapporten                                           |
-| `tests/framework-unit-tests/get-files.ts`                                                                      | **Letterlijk kopiëren**   | Hulpfuncties voor de guard rails                                                            |
-| `tests/framework-unit-tests/ui-architecture.spec.ts`                                                           | **Kopiëren en aanpassen** | App-naam, zie [3.1](#31-ui-architecturespects-de-app-naam)                                  |
-| `tests/framework-unit-tests/sparta-files.spec.ts`                                                              | **Kopiëren en aanpassen** | Suffixcheck repareren, zie [3.2](#32-sparta-filesspects-de-suffixcheck)                     |
-| `tests/framework-unit-tests/test-files.spec.ts`                                                                | **Kopiëren en aanpassen** | Ook enkele aanhalingstekens, zie [3.3](#33-test-filesspects-beide-soorten-aanhalingstekens) |
-| `package.json`                                                                                                 | **Scripts overnemen**     | Zie [4.1](#41-packagejson-tsconfigjson-en-playwrightconfigts)                               |
-| `tsconfig.json`, `playwright.config.ts`                                                                        | **Kopiëren en aanpassen** | Eigen aliassen en Playwright-projecten                                                      |
-| `configuration/env-vars.ts`, `.env.example`                                                                    | **Kopiëren en aanpassen** | Eigen variabelen                                                                            |
-| `.auth/test-user-provider.ts`                                                                                  | **Kopiëren en aanpassen** | Eigen rollen                                                                                |
-| `AGENTS.md`                                                                                                    | **Kopiëren en aanpassen** | Pas namen en aliassen aan; nuttig voor collega's en later voor AI (hoofdstuk 7)             |
-| `sparta/fixtures/hello-world-*.ts`, `tests/setup/auth-ui-setup.ts`                                             | **Als sjabloon**          | Het patroon overnemen, de inhoud schrijf je opnieuw                                         |
-| `knip.config.ts`                                                                                               | Optioneel                 | Alleen als je knip gebruikt                                                                 |
-| `docs/opdracht-*`, `xpath/`, `tests/module-4-*`, `playwright.opdracht-4.config.ts`, `sparta/ui/hello-world/**` | **Niet overnemen**        | Trainingsmateriaal en saucedemo-specifieke code                                             |
+De map [`sparta-starter`](sparta-starter/) bevat alle bestanden die je overneemt, kant-en-klaar voor Urenportaal en in dezelfde mapstructuur als je nieuwe project. Kopieer de hele map, inclusief de bestanden die met een punt beginnen, naar de root van je project:
+
+```bash
+cp -R <pad-naar>/sparta-starter/. .
+```
+
+| Bestand                                            | Actie                     | Toelichting                                                                                           |
+| -------------------------------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `.oxlintrc.json`, `.oxfmtrc.json`                  | **Letterlijk kopiëren**   | Lint- en formatregels                                                                                 |
+| `.vscode/settings.json`, `.vscode/extensions.json` | **Letterlijk kopiëren**   | Format-on-save, alias-imports, aanbevolen extensies                                                   |
+| `.gitignore`                                       | **Letterlijk kopiëren**   | Negeert o.a. `.env`, `.auth/**/*.json`, rapporten                                                     |
+| `tests/framework-unit-tests/get-files.ts`          | **Letterlijk kopiëren**   | Hulpfuncties voor de guard rails                                                                      |
+| `tests/framework-unit-tests/*.spec.ts`             | **Kopiëren en aanpassen** | Alleen de app-naam in `ui-architecture.spec.ts`, zie [hoofdstuk 3](#3-de-guard-rails)                 |
+| `tsconfig.json`, `playwright.config.ts`            | **Kopiëren en aanpassen** | Eigen aliassen en Playwright-projecten, zie [4.1](#41-packagejson-tsconfigjson-en-playwrightconfigts) |
+| `configuration/env-vars.ts`, `.env.example`        | **Kopiëren en aanpassen** | Eigen variabelen, zie [4.2](#42-configuratie-en-testgebruikers)                                       |
+| `.auth/test-user-provider.ts`                      | **Kopiëren en aanpassen** | Eigen rollen, zie [4.2](#42-configuratie-en-testgebruikers)                                           |
+| `AGENTS.md`                                        | **Kopiëren en aanpassen** | Pas namen en aliassen aan; nuttig voor collega's en later voor AI (hoofdstuk 7)                       |
+| `knip.config.ts`                                   | Optioneel                 | Alleen als je knip gebruikt                                                                           |
+
+Wat **niet** in de starter staat, schrijf je zelf aan de hand van dit document:
+
+- de scripts in `package.json` ([4.1](#41-packagejson-tsconfigjson-en-playwrightconfigts));
+- de fixtures en factories ([4.3](#43-de-ui-fixture-en-factories-skelet), [5.5](#55-de-eerste-stap-volledig-uitgewerkt), [6.5](#65-de-eerste-stap-volledig-uitgewerkt));
+- de setup-bestanden voor de login ([4.4](#44-login-en-de-ui-auth-setup), [6.4](#64-de-api-auth-setup));
+- `CLAUDE.md` en de map `.claude/` ([hoofdstuk 7](#7-hoe-claude-kan-assisteren)).
 
 ---
 
-## 3. De guard rails overnemen en verbeteren
+## 3. De guard rails
 
-De guard rails in deze repository hebben een paar gaten (zie ["Wat de guard rails níet vangen"](tests-bouwen-met-sparta.md#-wat-de-guard-rails-níet-vangen)). In een nieuw project repareer je die direct, en je voegt regels toe voor de API-laag.
+De guard rails staan kant-en-klaar in [`sparta-starter/tests/framework-unit-tests/`](sparta-starter/tests/framework-unit-tests/) en zijn met de starter al in je project gekomen. Dit hoofdstuk legt per bestand uit wat het controleert en wat je eventueel aanpast. `get-files.ts` bevat alleen hulpfuncties om de bestanden in `sparta/` en `tests/` op te halen.
 
-### 3.1 `ui-architecture.spec.ts`: de app-naam
+### 3.1 `ui-architecture.spec.ts`: lagen en apps
 
-De cross-app-check controleert een app die in dit project niet bestaat. Zet de naam van je eigen app(s) in de enum:
+Deze test gebruikt `ts-morph` om de imports echt op te lossen, inclusief de aliassen uit `tsconfig.json`. Hij controleert de regels uit [1.2](#12-de-rollen-in-de-ui-laag): invokers en asserters importeren alleen DomHandlers, DomHandlers importeren geen enkele SPARTA-laag.
+
+Daarnaast controleert hij dat UI-apps elkaar niet importeren. **Dit pas je aan:** zet de naam van je eigen app(s) in de enum. De naam is de mapnaam onder `sparta/ui/`.
 
 ```typescript
 enum SpartaUiApp {
@@ -227,9 +231,9 @@ enum SpartaUiApp {
 }
 ```
 
-### 3.2 `sparta-files.spec.ts`: de suffixcheck
+### 3.2 `sparta-files.spec.ts`: namen en suffixen
 
-De suffixcheck kijkt alleen in een map `api/` en mist zo alle UI-bestanden. Vervang de lijst `folders` door:
+Alle bestanden in `sparta/` moeten kebab-case zijn en eindigen op `.ts` of `.json`. Daarnaast moet elk bestand in een rolmap het juiste suffix hebben:
 
 ```typescript
 const folders = [
@@ -244,157 +248,46 @@ const folders = [
 
 Dit is extra belangrijk omdat de architectuurtests op bestandsnaam selecteren (`*-invoker.ts`): een verkeerd genoemd bestand zou anders buiten élke controle vallen.
 
-### 3.3 `test-files.spec.ts`: beide soorten aanhalingstekens
+### 3.3 `test-files.spec.ts`: specs blijven bedrijfstaal
 
-De check zocht letterlijk `from "@playwright/test"`. Met enkele aanhalingstekens glipte een import erdoor. Vervang de `expect`-regel door:
+Een spec (`tests/**/*.spec.ts`, behalve de guard rails zelf) mag `@playwright/test` nooit importeren. De check vangt zowel dubbele als enkele aanhalingstekens:
 
 ```typescript
 expect(content).not.toMatch(new RegExp(`from\\s+["']${npm}["']`));
 ```
 
-### 3.4 Nieuw: `api-architecture.spec.ts`
+Verder zijn `*.test.ts`-bestanden niet toegestaan en moeten alle bestandsnamen in `tests/` kebab-case zijn.
 
-Dezelfde aanpak als `ui-architecture.spec.ts` (ts-morph lost de imports echt op, inclusief aliassen), nu met de regels uit [1.3](#13-de-rollen-in-de-api-laag). Daarnaast een check dat de UI- en API-laag elkaar niet importeren.
+### 3.4 `api-architecture.spec.ts`: de API-laag
 
-📁 `tests/framework-unit-tests/api-architecture.spec.ts`
+📁 [`tests/framework-unit-tests/api-architecture.spec.ts`](sparta-starter/tests/framework-unit-tests/api-architecture.spec.ts)
 
-```typescript
-import path from "node:path";
+Dezelfde aanpak als `ui-architecture.spec.ts`, nu met de regels uit [1.3](#13-de-rollen-in-de-api-laag), vastgelegd in de lijst `allowedDependencies`:
 
-import { expect, test } from "@playwright/test";
-import { Project, SourceFile } from "ts-morph";
+| Van       | Mag importeren   |
+| --------- | ---------------- |
+| Services  | Models           |
+| Invokers  | Services, Models |
+| Asserters | Models           |
+| Models    | niets            |
+| Test data | Models           |
 
-const rootDir = path.resolve(__dirname, "../../");
-const project = new Project({
-	tsConfigFilePath: path.resolve(rootDir, "tsconfig.json"),
-});
-
-enum SpartaApiFileGroup {
-	Asserters = "Asserters",
-	Invokers = "Invokers",
-	Models = "Models",
-	Services = "Services",
-	TestData = "Test data",
-}
-
-const allowedDependencies = [
-	{ from: SpartaApiFileGroup.Services, to: [SpartaApiFileGroup.Models] },
-	{ from: SpartaApiFileGroup.Invokers, to: [SpartaApiFileGroup.Services, SpartaApiFileGroup.Models] },
-	{ from: SpartaApiFileGroup.Asserters, to: [SpartaApiFileGroup.Models] },
-	{ from: SpartaApiFileGroup.Models, to: [] },
-	{ from: SpartaApiFileGroup.TestData, to: [SpartaApiFileGroup.Models] },
-];
-
-test.describe("Allowed API dependencies", () => {
-	for (const dep of allowedDependencies) {
-		const label = dep.to.length > 0 ? dep.to.join(", ") : "no framework files";
-		test(`${dep.from} should only depend on ${label}`, () => {
-			const groups = getSpartaApiSourceFiles();
-			const fromFiles = groups.find(g => g.group === dep.from)?.files ?? [];
-			const allFrameworkFiles = groups.flatMap(g => g.files);
-			const allowedFiles = groups.filter(g => dep.to.includes(g.group)).flatMap(g => g.files);
-			const failures: string[] = [];
-
-			for (const file of fromFiles) {
-				for (const importedFile of getImportedFiles(file)) {
-					if (allFrameworkFiles.includes(importedFile) && !allowedFiles.includes(importedFile)) {
-						failures.push(`${relative(file)} imports unallowed framework file: ${relative(importedFile)}`);
-					}
-				}
-			}
-
-			expect(failures).toEqual([]);
-		});
-	}
-});
-
-test("UI layer and API layer must not import each other", () => {
-	const failures: string[] = [];
-	for (const file of project.getSourceFiles(["sparta/ui/**/*.ts", "sparta/api/**/*.ts"])) {
-		const ownLayer = relative(file).startsWith("sparta/ui/") ? "sparta/ui/" : "sparta/api/";
-		const otherLayer = ownLayer === "sparta/ui/" ? "sparta/api/" : "sparta/ui/";
-		for (const importedFile of getImportedFiles(file)) {
-			if (relative(importedFile).startsWith(otherLayer)) {
-				failures.push(`${relative(file)} imports ${relative(importedFile)}`);
-			}
-		}
-	}
-	expect(failures).toEqual([]);
-});
-
-function getSpartaApiSourceFiles() {
-	return [
-		{ group: SpartaApiFileGroup.Services, files: project.getSourceFiles("sparta/api/**/services/*-service.ts") },
-		{ group: SpartaApiFileGroup.Invokers, files: project.getSourceFiles("sparta/api/**/invokers/*-invoker.ts") },
-		{ group: SpartaApiFileGroup.Asserters, files: project.getSourceFiles("sparta/api/**/asserters/*-asserter.ts") },
-		{ group: SpartaApiFileGroup.Models, files: project.getSourceFiles("sparta/api/**/models/*.ts") },
-		{ group: SpartaApiFileGroup.TestData, files: project.getSourceFiles("sparta/api/**/test-data/*.ts") },
-	];
-}
-
-function getImportedFiles(file: SourceFile): SourceFile[] {
-	return file
-		.getImportDeclarations()
-		.map(imp => imp.getModuleSpecifierSourceFile())
-		.filter((f): f is SourceFile => f !== undefined);
-}
-
-function relative(file: SourceFile): string {
-	return path.relative(rootDir, file.getFilePath()).replace(/\\/g, "/");
-}
-```
+Daarnaast controleert een aparte test dat de UI-laag (`sparta/ui/`) en de API-laag (`sparta/api/`) elkaar niet importeren.
 
 Enums staan bewust niet in een groep: ze bevatten alleen data en mogen overal gebruikt worden.
 
-### 3.5 Nieuw: `layer-content.spec.ts`
+### 3.5 `layer-content.spec.ts`: wat er in een laag staat
+
+📁 [`tests/framework-unit-tests/layer-content.spec.ts`](sparta-starter/tests/framework-unit-tests/layer-content.spec.ts)
 
 De architectuurtests kijken alleen naar **imports**. Een `page.locator(...)` in een invoker, of een `expect` in een invoker, komt daar niet in voor, omdat `@playwright/test` geen SPARTA-laag is. Deze guard rail controleert daarom de **inhoud** van de bestanden:
 
-📁 `tests/framework-unit-tests/layer-content.spec.ts`
-
-```typescript
-import fs from "node:fs";
-import path from "node:path";
-
-import { expect, test } from "@playwright/test";
-
-import { getAllSpartaTypescriptFiles, spartaDir } from "./get-files";
-
-// The architecture tests check imports. These rules check what is *inside* a layer.
-const rules = [
-	{
-		description: "UI invokers and asserters must not define selectors (use the DomHandler)",
-		folderRegex: /\/ui\/.*\/(invokers|asserters)\//,
-		forbidden: /\.locator\(|\.getBy[A-Z]\w*\(/,
-	},
-	{
-		description: "Invokers must not verify (use an asserter)",
-		folderRegex: /\/(ui|api)\/.*\/invokers\//,
-		forbidden: /\bexpect\(/,
-	},
-	{
-		description: "UI asserters must not perform actions (use an invoker)",
-		folderRegex: /\/ui\/.*\/asserters\//,
-		forbidden: /\.(click|fill|check|selectOption|press|goto)\(/,
-	},
-	{
-		description: "API invokers and asserters must not call HTTP directly (use a service)",
-		folderRegex: /\/api\/.*\/(invokers|asserters)\//,
-		forbidden: /APIRequestContext/,
-	},
-];
-
-for (const rule of rules) {
-	test(rule.description, () => {
-		const violations = getAllSpartaTypescriptFiles()
-			.filter(file => rule.folderRegex.test(file))
-			.filter(file => rule.forbidden.test(fs.readFileSync(file, "utf-8")))
-			.map(file => path.relative(spartaDir, file));
-
-		expect(violations).toEqual([]);
-	});
-}
-```
+| Regel                                                                       | Verboden tekst                                                        |
+| --------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| UI-invokers en -asserters definiëren geen selectors (gebruik de DomHandler) | `.locator(`, `.getByRole(` en andere `.getBy...(`                     |
+| Invokers verifiëren niet (gebruik een asserter)                             | `expect(`                                                             |
+| UI-asserters voeren geen acties uit (gebruik een invoker)                   | `.click(`, `.fill(`, `.check(`, `.selectOption(`, `.press(`, `.goto(` |
+| API-invokers en -asserters doen geen HTTP-calls (gebruik een service)       | `APIRequestContext`                                                   |
 
 Dit is een tekstcontrole: grof, maar effectief. Voeg zelf regels toe als je team een nieuwe afspraak maakt.
 
@@ -424,176 +317,40 @@ Dit is een tekstcontrole: grof, maar effectief. Voeg zelf regels toe als je team
 }
 ```
 
-📁 `tsconfig.json`: één alias per laag per app. Gebruik in code altijd de alias, nooit `../../`.
+📁 [`tsconfig.json`](sparta-starter/tsconfig.json): één alias per laag per app. Gebruik in code altijd de alias, nooit `../../`.
 
-```json
-{
-	"compilerOptions": {
-		"target": "ES2019",
-		"module": "commonjs",
-		"resolveJsonModule": true,
-		"noEmit": true,
-		"esModuleInterop": true,
-		"forceConsistentCasingInFileNames": true,
-		"strict": true,
-		"skipLibCheck": true,
-		"strictPropertyInitialization": false,
-		"paths": {
-			"@auth/*": ["./.auth/*"],
-			"@configuration/*": ["./configuration/*"],
-			"@fixtures/*": ["./sparta/fixtures/*"],
-			"@urenportaal-ui/*": ["./sparta/ui/urenportaal/*"],
-			"@urenportaal-api/*": ["./sparta/api/urenportaal/*"],
-			"@framework/*": ["./tests/framework-unit-tests/*"]
-		}
-	},
-	"include": [
-		"./sparta/**/*.ts",
-		"./tests/**/*.ts",
-		"./.auth/**/*.ts",
-		"./configuration/**/*.ts",
-		"playwright.config.ts"
-	]
-}
-```
+| Alias                | Wijst naar                       |
+| -------------------- | -------------------------------- |
+| `@auth/*`            | `./.auth/*`                      |
+| `@configuration/*`   | `./configuration/*`              |
+| `@fixtures/*`        | `./sparta/fixtures/*`            |
+| `@urenportaal-ui/*`  | `./sparta/ui/urenportaal/*`      |
+| `@urenportaal-api/*` | `./sparta/api/urenportaal/*`     |
+| `@framework/*`       | `./tests/framework-unit-tests/*` |
 
-📁 `playwright.config.ts`: twee setup-projecten (UI-login en API-token), twee testprojecten en het guard-rail-project.
+**Dit pas je aan:** vervang `urenportaal` in de aliassen en paden door de naam van je eigen app.
 
-```typescript
-import { defineConfig, devices } from "@playwright/test";
+📁 [`playwright.config.ts`](sparta-starter/playwright.config.ts): twee setup-projecten (UI-login en API-token), twee testprojecten en het guard-rail-project.
 
-export default defineConfig({
-	fullyParallel: true,
-	forbidOnly: !!process.env.CI,
-	retries: process.env.CI ? 1 : 0,
-	workers: process.env.CI ? 2 : undefined,
-	reporter: [["line"], ["junit", { outputFile: "junit.xml" }], ["html", { outputFolder: "playwright-report" }]],
-	use: {
-		video: "retain-on-failure",
-		trace: "retain-on-failure",
-		locale: "nl-NL",
-	},
-	projects: [
-		{
-			name: "setup-ui",
-			use: { ...devices["Desktop Chrome"] },
-			testDir: "./tests/setup",
-			testMatch: /auth-ui-setup.ts$/,
-		},
-		{
-			name: "setup-api",
-			testDir: "./tests/setup",
-			testMatch: /auth-api-setup.ts$/,
-		},
-		{
-			name: "urenportaal-ui",
-			use: { ...devices["Desktop Chrome"] },
-			dependencies: ["setup-ui"],
-			testDir: "./tests/end2end",
-		},
-		{
-			name: "urenportaal-api",
-			dependencies: ["setup-api"],
-			testDir: "./tests/api",
-		},
-		{
-			name: "sparta-framework-tests",
-			testDir: "./tests/framework-unit-tests",
-		},
-	],
-});
-```
+| Project                  | Map                             | Afhankelijk van |
+| ------------------------ | ------------------------------- | --------------- |
+| `setup-ui`               | `tests/setup/auth-ui-setup.ts`  | –               |
+| `setup-api`              | `tests/setup/auth-api-setup.ts` | –               |
+| `urenportaal-ui`         | `tests/end2end/`                | `setup-ui`      |
+| `urenportaal-api`        | `tests/api/`                    | `setup-api`     |
+| `sparta-framework-tests` | `tests/framework-unit-tests/`   | –               |
+
+**Dit pas je aan:** de projectnamen (en dan ook de scripts in `package.json` hierboven).
 
 De API-projecten hebben geen `devices`-instelling: er wordt geen browser gestart.
 
 ### 4.2 Configuratie en testgebruikers
 
-📁 `.env.example` (kopieer naar `.env` en vul echte waarden in; `.env` staat in `.gitignore`)
+📁 [`.env.example`](sparta-starter/.env.example): kopieer naar `.env` en vul echte waarden in; `.env` staat in `.gitignore`. Bevat `BASE_URL`, `API_BASE_URL`, `STANDARD_USERNAME` en `STANDARD_PASSWORD`.
 
-```
-BASE_URL="https://urenportaal.test.example.com"
-API_BASE_URL="https://urenportaal.test.example.com"
-STANDARD_USERNAME="medewerker@example.com"
-STANDARD_PASSWORD="vul-hier-het-wachtwoord-in"
-```
+📁 [`configuration/env-vars.ts`](sparta-starter/configuration/env-vars.ts): leest `.env` in en exporteert `urls` en `credentials`. envalid stopt de testrun direct met een duidelijke melding als een variabele ontbreekt. Voeg hier elke nieuwe variabele toe, en ook in `.env.example`.
 
-📁 `configuration/env-vars.ts`: envalid stopt de testrun direct met een duidelijke melding als een variabele ontbreekt.
-
-```typescript
-import * as path from "path";
-
-import dotenv from "dotenv";
-import { cleanEnv, str, url } from "envalid";
-
-dotenv.config({ quiet: true, path: path.resolve(__dirname, "../.env") });
-
-const envVars = cleanEnv(process.env, {
-	BASE_URL: url(),
-	API_BASE_URL: url(),
-	STANDARD_USERNAME: str(),
-	STANDARD_PASSWORD: str(),
-});
-
-export const urls = {
-	BASE_URL: envVars.BASE_URL,
-	API_BASE_URL: envVars.API_BASE_URL,
-};
-
-export const credentials = {
-	STANDARD_USERNAME: envVars.STANDARD_USERNAME,
-	STANDARD_PASSWORD: envVars.STANDARD_PASSWORD,
-};
-```
-
-📁 `.auth/test-user-provider.ts`: per rol een gebruiker, plus het pad waar de UI-sessie en het API-token worden opgeslagen. Voeg rollen toe die je applicatie kent (bijvoorbeeld `Manager`).
-
-```typescript
-import path from "path";
-
-import { credentials } from "@configuration/env-vars";
-
-export interface TestUser {
-	username?: string;
-	password?: string;
-	authFileUi?: string;
-	authFileApi?: string;
-	role: string;
-}
-
-export enum Role {
-	User = "user",
-	Anonymous = "anonymous",
-}
-
-export abstract class TestUserProvider {
-	static getTestUser(role: Role): TestUser {
-		switch (role) {
-			case Role.User:
-				return {
-					username: credentials.STANDARD_USERNAME,
-					password: credentials.STANDARD_PASSWORD,
-					role: Role.User,
-					authFileApi: this.getAuthFileApi(role),
-					authFileUi: this.getAuthFileUi(role),
-				};
-			case Role.Anonymous:
-				return {
-					role: Role.Anonymous,
-				};
-			default:
-				throw new Error(`Role ${String(role)} not supported`);
-		}
-	}
-
-	private static getAuthFileUi(role: Role): string {
-		return path.join(__dirname, `./ui/user-${role}.json`);
-	}
-
-	private static getAuthFileApi(role: Role): string {
-		return path.join(__dirname, `./api/user-${role}.json`);
-	}
-}
-```
+📁 [`.auth/test-user-provider.ts`](sparta-starter/.auth/test-user-provider.ts): per rol (`Role.User`, `Role.Anonymous`) een gebruiker, plus het pad waar de UI-sessie (`.auth/ui/user-<rol>.json`) en het API-token (`.auth/api/user-<rol>.json`) worden opgeslagen. Voeg rollen toe die je applicatie kent (bijvoorbeeld `Manager`): een waarde in de enum `Role` en een `case` in `getTestUser`.
 
 ### 4.3 De UI-fixture en factories (skelet)
 
@@ -654,7 +411,7 @@ export class UrenportaalDomHandlerFactory {
 
 📁 `sparta/fixtures/urenportaal-ui-invoker-factory.ts` en `urenportaal-ui-asserter-factory.ts` volgen hetzelfde patroon; de invoker-factory krijgt `(page, domHandlerFactory)`, de asserter-factory alleen `(domHandlerFactory)`. De volledige versies zie je in [5.5](#55-de-eerste-stap-volledig-uitgewerkt).
 
-> Verschil met de trainingsrepo: `hello-world-fixture.ts` doet in een `page`-fixture altijd eerst `page.goto("")`. Hier laten we navigeren over aan de invoker (`openTimeEntryPage()`), zodat elke test expliciet laat zien waar hij begint.
+> De fixture navigeert zelf nergens heen. Dat laten we over aan de invoker (`openTimeEntryPage()`), zodat elke test expliciet laat zien waar hij begint.
 
 ### 4.4 Login en de UI-auth-setup
 
@@ -750,7 +507,7 @@ Begin je met rode controles, dan weet je later niet of jij iets kapot hebt gemaa
 
 ## 5. Stap voor stap: een UI-test
 
-We werken **van buiten naar binnen (outside-in)**: eerst de test zoals je hem wilt lezen, daarna alleen implementeren wat die test mist. De test vertelt je welke klassen en methodes je nodig hebt. Dit is dezelfde werkwijze als in [`tests-bouwen-met-sparta.md`](tests-bouwen-met-sparta.md); daar vind je ook meer achtergrond per stap.
+We werken **van buiten naar binnen (outside-in)**: eerst de test zoals je hem wilt lezen, daarna alleen implementeren wat die test mist. De test vertelt je welke klassen en methodes je nodig hebt.
 
 ### 5.1 Scenario uitschrijven
 
@@ -1621,7 +1378,7 @@ De guard rails die je in hoofdstuk 3 hebt opgezet zijn precies wat AI-ondersteun
 
 ### 7.2 `AGENTS.md` en `CLAUDE.md`
 
-Neem `AGENTS.md` uit deze repository over en pas aan: app-naam (`urenportaal`), aliassen (`@urenportaal-ui/*`, `@urenportaal-api/*`), fixture-namen (`urenportaalUi`, `urenportaalApi`), de API-laag uit [1.3](#13-de-rollen-in-de-api-laag) en de guard rails uit hoofdstuk 3.
+[`AGENTS.md`](sparta-starter/AGENTS.md) staat al in je project via de starter. Hij is ingevuld voor Urenportaal: aliassen (`@urenportaal-ui/*`, `@urenportaal-api/*`), fixture-namen (`urenportaalUi`, `urenportaalApi`), de API-laag uit [1.3](#13-de-rollen-in-de-api-laag) en de guard rails uit hoofdstuk 3. Pas de namen aan voor jouw app.
 
 Maak daarnaast een korte `CLAUDE.md` die `AGENTS.md` importeert en de werkafspraken vastlegt:
 
@@ -1808,14 +1565,12 @@ Voor API's werkt een **OpenAPI-specificatie in de repo** (bijv. `docs/openapi.ya
 
 - [ ] Lege map, `git init`, `npm init -y`, devDependencies geïnstalleerd, `npx playwright install chromium`
 - [ ] Mapstructuur aangemaakt (geen `.gitkeep` onder `sparta/`)
-- [ ] Config overgenomen: `.oxlintrc.json`, `.oxfmtrc.json`, `.vscode/`, `.gitignore`
-- [ ] `package.json`-scripts, `tsconfig.json` (aliassen), `playwright.config.ts` (setup-, test- en guard-rail-projecten)
-- [ ] `.env.example` + `.env`, `configuration/env-vars.ts`, `.auth/test-user-provider.ts`
-- [ ] Guard rails overgenomen en gerepareerd (app-naam, suffixcheck, aanhalingstekens)
-- [ ] Nieuwe guard rails: `api-architecture.spec.ts`, `layer-content.spec.ts`
+- [ ] `sparta-starter` gekopieerd (config, guard rails, `tsconfig.json`, `playwright.config.ts`, `AGENTS.md`)
+- [ ] Starter aangepast: app-naam in `ui-architecture.spec.ts`, aliassen, Playwright-projecten, rollen
+- [ ] `.env` gemaakt op basis van `.env.example`
+- [ ] `package.json`-scripts toegevoegd
 - [ ] Fixtures en factories (UI en API), login + `auth-ui-setup.ts` / `auth-api-setup.ts`
 - [ ] Nulmeting: `compile`, `lint`, `test:framework` groen
-- [ ] `AGENTS.md` aangepast aan de nieuwe app
 
 **Per test:**
 

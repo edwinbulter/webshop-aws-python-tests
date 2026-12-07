@@ -1,0 +1,44 @@
+{
+	"name": "webshop-aws-python-tests",
+	"version": "1.0.0",
+	"description": "Dit project bevat **end-to-end UI-tests voor de Nordic Wonen-webshop**. De applicatie zelf staat in een aparte repository:",
+	"keywords": [],
+	"homepage": "https://github.com/edwinbulter/webshop-aws-python-tests#readme",
+	"bugs": {
+		"url": "https://github.com/edwinbulter/webshop-aws-python-tests/issues"
+	},
+	"license": "ISC",
+	"author": "",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/edwinbulter/webshop-aws-python-tests.git"
+	},
+	"directories": {
+		"doc": "docs"
+	},
+	"main": "index.js",
+	"scripts": {
+		"compile": "tsc --noEmit",
+		"format": "oxfmt",
+		"format:check": "oxfmt --check",
+		"lint": "oxlint --type-aware",
+		"lint:fix": "oxlint --type-aware --fix",
+		"report": "playwright show-report",
+		"test": "playwright test --project=nordicwonen-ui --project=nordicwonen-api",
+		"test:api": "playwright test --project=nordicwonen-api",
+		"test:framework": "playwright test --project=sparta-framework-tests",
+		"test:headed": "playwright test --project=nordicwonen-ui --headed",
+		"test:ui": "playwright test --project=nordicwonen-ui"
+	},
+	"devDependencies": {
+		"@playwright/test": "^1.65.2",
+		"@types/node": "^26.6.11",
+		"dotenv": "^18.0.10",
+		"envalid": "^9.0.0",
+		"oxfmt": "^0.81.0",
+		"oxlint": "^1.96.0",
+		"oxlint-tsgolint": "^7.0.2009",
+		"ts-morph": "^28.0.0",
+		"typescript": "^7.0.2"
+	}
+}
